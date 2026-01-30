@@ -1,0 +1,3099 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS Voice AI Assistant</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #000000;
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(0, 200, 255, 0.03) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 150, 255, 0.03) 0%, transparent 50%);
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 200, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 200, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        /* Sidebar for conversation history */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(0, 10, 20, 0.95);
+            border-right: 1px solid rgba(0, 200, 255, 0.3);
+            transform: translateX(0);
+            transition: transform 0.3s ease;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-280px);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: #00c8ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .sidebar-toggle {
+            background: rgba(0, 200, 255, 0.1);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            color: #00c8ff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .sidebar-toggle:hover {
+            background: rgba(0, 200, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
+        }
+
+        .new-chat-btn {
+            margin: 15px;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, rgba(0, 200, 255, 0.2) 0%, rgba(0, 150, 200, 0.2) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.5);
+            border-radius: 8px;
+            color: #00ffff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .new-chat-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 200, 255, 0.3) 0%, rgba(0, 150, 200, 0.3) 100%);
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .planner-btn {
+            margin: 10px 15px;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.2) 0%, rgba(100, 0, 200, 0.2) 100%);
+            border: 1px solid rgba(150, 0, 255, 0.5);
+            border-radius: 8px;
+            color: #cc99ff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .planner-btn:hover {
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.3) 0%, rgba(100, 0, 200, 0.3) 100%);
+            box-shadow: 0 0 20px rgba(150, 0, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .planner-btn.active {
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.4) 0%, rgba(100, 0, 200, 0.4) 100%);
+            border-color: #aa00ff;
+            box-shadow: 0 0 30px rgba(150, 0, 255, 0.8);
+            animation: plannerPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes plannerPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(150, 0, 255, 0.6);
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(150, 0, 255, 1);
+            }
+        }
+
+        .tool-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.2) 0%, rgba(0, 100, 200, 0.2) 100%);
+            border: 1px solid rgba(0, 150, 255, 0.5);
+            border-radius: 6px;
+            color: #66ccff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tool-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.3) 0%, rgba(0, 100, 200, 0.3) 100%);
+            box-shadow: 0 0 15px rgba(0, 150, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .tool-btn.active {
+            background: linear-gradient(135deg, rgba(0, 255, 150, 0.3) 0%, rgba(0, 200, 100, 0.3) 100%);
+            border-color: rgba(0, 255, 150, 0.7);
+            color: #00ff99;
+            box-shadow: 0 0 15px rgba(0, 255, 150, 0.5);
+        }
+
+        .reset-memory-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, rgba(255, 0, 50, 0.2) 0%, rgba(200, 0, 0, 0.2) 100%);
+            border: 1px solid rgba(255, 0, 50, 0.5);
+            border-radius: 8px;
+            color: #ff6666;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .reset-memory-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 0, 50, 0.4) 0%, rgba(200, 0, 0, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(255, 0, 50, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .autogen-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.2) 0%, rgba(100, 0, 200, 0.2) 100%);
+            border: 1px solid rgba(150, 0, 255, 0.5);
+            border-radius: 8px;
+            color: #cc99ff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .autogen-btn:hover {
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.3) 0%, rgba(100, 0, 200, 0.3) 100%);
+            box-shadow: 0 0 20px rgba(150, 0, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .autogen-btn.active {
+            background: linear-gradient(135deg, rgba(150, 0, 255, 0.5) 0%, rgba(100, 0, 200, 0.5) 100%);
+            border-color: #aa00ff;
+            box-shadow: 0 0 25px rgba(150, 0, 255, 0.8);
+            animation: autogenPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes autogenPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(150, 0, 255, 0.6);
+            }
+
+            50% {
+                box-shadow: 0 0 40px rgba(150, 0, 255, 1);
+            }
+        }
+
+        .conversations-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .conversations-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversations-list::-webkit-scrollbar-track {
+            background: rgba(0, 50, 100, 0.2);
+        }
+
+        .conversations-list::-webkit-scrollbar-thumb {
+            background: rgba(0, 200, 255, 0.5);
+            border-radius: 3px;
+        }
+
+        .conversation-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            background: rgba(0, 50, 100, 0.2);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .conversation-item:hover {
+            background: rgba(0, 100, 200, 0.3);
+            border-color: #00c8ff;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.3);
+        }
+
+        .conversation-item.active {
+            background: rgba(0, 150, 255, 0.3);
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+        }
+
+        .conversation-title {
+            font-size: 0.85rem;
+            color: #00ffff;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .conversation-meta {
+            font-size: 0.7rem;
+            color: rgba(0, 200, 255, 0.6);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .delete-conversation {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 0, 100, 0.2);
+            border: 1px solid rgba(255, 0, 100, 0.5);
+            color: #ff3366;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            opacity: 0.7;
+            /* Always visible */
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .conversation-item:hover .delete-conversation {
+            opacity: 1;
+            /* Full opacity on hover */
+        }
+
+        .delete-conversation:hover {
+            background: rgba(255, 0, 100, 0.4);
+            box-shadow: 0 0 10px rgba(255, 0, 100, 0.6);
+        }
+
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 1px solid rgba(0, 200, 255, 0.2);
+            font-size: 0.75rem;
+            color: rgba(0, 200, 255, 0.6);
+            text-align: center;
+        }
+
+        /* Toggle button when sidebar is collapsed */
+        .sidebar-open-btn {
+            position: fixed;
+            left: 10px;
+            top: 70px;
+            background: rgba(0, 200, 255, 0.2);
+            border: 1px solid rgba(0, 200, 255, 0.5);
+            color: #00c8ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 99;
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.3);
+            display: none;
+        }
+
+        .sidebar.collapsed~.sidebar-open-btn {
+            display: block;
+        }
+
+        .sidebar-open-btn:hover {
+            background: rgba(0, 200, 255, 0.3);
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.6);
+        }
+
+        /* Adjust main content when sidebar is open */
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+            margin-left: 280px;
+            transition: margin-left 0.3s ease;
+        }
+
+        .sidebar.collapsed~.app-container {
+            margin-left: 0;
+        }
+
+        .header {
+            background: linear-gradient(135deg, rgba(0, 100, 150, 0.2) 0%, rgba(0, 50, 100, 0.2) 100%);
+            color: #00c8ff;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid rgba(0, 200, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 200, 255, 0.1), transparent);
+            animation: scanLine 3s linear infinite;
+        }
+
+        @keyframes scanLine {
+            0% {
+                left: -100%;
+            }
+
+            100% {
+                left: 100%;
+            }
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow:
+                0 0 10px #00c8ff,
+                0 0 20px #00c8ff,
+                0 0 30px #00c8ff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px #00c8ff, 0 0 20px #00c8ff, 0 0 30px #00c8ff;
+            }
+
+            to {
+                text-shadow: 0 0 20px #00c8ff, 0 0 30px #00c8ff, 0 0 40px #00c8ff;
+            }
+        }
+
+        .header p {
+            font-size: 0.85rem;
+            color: #00ffff;
+            letter-spacing: 2px;
+            opacity: 0.9;
+            text-transform: uppercase;
+        }
+
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .main-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .main-content::-webkit-scrollbar-track {
+            background: rgba(0, 50, 100, 0.2);
+        }
+
+        .main-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 200, 255, 0.5);
+            border-radius: 4px;
+        }
+
+        .main-content::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 200, 255, 0.8);
+        }
+
+        .voice-hero {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(0, 10, 20, 0.92);
+            border-radius: 20px;
+            box-shadow:
+                0 0 40px rgba(0, 200, 255, 0.2),
+                inset 0 0 40px rgba(0, 200, 255, 0.05);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .voice-hero::before,
+        .voice-hero::after {
+            content: '';
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border: 2px solid #00c8ff;
+            pointer-events: none;
+        }
+
+        .voice-hero::before {
+            top: -1px;
+            left: -1px;
+            border-right: none;
+            border-bottom: none;
+            box-shadow: -5px -5px 20px rgba(0, 200, 255, 0.5);
+        }
+
+        .voice-hero::after {
+            bottom: -1px;
+            right: -1px;
+            border-left: none;
+            border-top: none;
+            box-shadow: 5px 5px 20px rgba(0, 200, 255, 0.5);
+        }
+
+        /* AI Entity - Fluid Blob Animation */
+        .ai-entity {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .ai-entity:hover {
+            transform: scale(1.05);
+        }
+
+        .ai-entity:active {
+            transform: scale(0.95);
+        }
+
+        .blob-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Liquid Blob using Canvas */
+        #liquidCanvas {
+            width: 100%;
+            height: 100%;
+            filter: blur(2px);
+        }
+
+        /* Outer glow ring */
+        .entity-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(0, 200, 255, 0.4);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: entityPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes entityPulse {
+
+            0%,
+            100% {
+                width: 100%;
+                height: 100%;
+                opacity: 0.6;
+            }
+
+            50% {
+                width: 110%;
+                height: 110%;
+                opacity: 0.3;
+            }
+        }
+
+        /* Recording state - faster pulse */
+        .ai-entity.recording .entity-glow {
+            border-color: rgba(255, 0, 100, 0.6);
+            animation: recordingPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes recordingPulse {
+
+            0%,
+            100% {
+                width: 100%;
+                height: 100%;
+                opacity: 0.8;
+                box-shadow: 0 0 20px rgba(255, 0, 100, 0.5);
+            }
+
+            50% {
+                width: 115%;
+                height: 115%;
+                opacity: 0.4;
+                box-shadow: 0 0 40px rgba(255, 0, 100, 0.8);
+            }
+        }
+
+        /* Processing state - spinning */
+        .ai-entity.processing .entity-glow {
+            border-color: rgba(0, 255, 200, 0.6);
+            animation: processingRotate 2s linear infinite;
+            border-style: dashed;
+        }
+
+        @keyframes processingRotate {
+            from {
+                transform: translate(-50%, -50%) rotate(0deg);
+            }
+
+            to {
+                transform: translate(-50%, -50%) rotate(360deg);
+            }
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            color: #00c8ff;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.8);
+            margin-top: 15px;
+        }
+
+        .status-text.recording {
+            color: #ff0064;
+            font-weight: 600;
+            text-shadow: 0 0 15px rgba(255, 0, 100, 1);
+            animation: statusBlink 1s infinite;
+        }
+
+        .status-text.processing {
+            color: #00ffcc;
+            text-shadow: 0 0 15px rgba(0, 255, 200, 1);
+        }
+
+        @keyframes statusBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .conversation-section {
+            background: rgba(0, 10, 20, 0.7);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .conversation-area {
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            min-height: 150px;
+        }
+
+        .conversation-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .conversation-area::-webkit-scrollbar-track {
+            background: rgba(0, 50, 100, 0.2);
+        }
+
+        .conversation-area::-webkit-scrollbar-thumb {
+            background: rgba(0, 200, 255, 0.5);
+            border-radius: 3px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: messageSlide 0.5s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .message.user {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .message.assistant {
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.2);
+            font-size: 0.95rem;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.3) 0%, rgba(0, 100, 200, 0.3) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.5);
+            color: #00ffff;
+        }
+
+        .message.assistant .message-content {
+            background: linear-gradient(135deg, rgba(0, 100, 150, 0.2) 0%, rgba(0, 50, 100, 0.2) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            color: #00c8ff;
+        }
+
+        .message-meta {
+            font-size: 0.7rem;
+            margin-top: 4px;
+            opacity: 0.7;
+        }
+
+        .thinking {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: rgba(0, 100, 200, 0.2);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            border-radius: 12px;
+            max-width: 200px;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.2);
+        }
+
+        .thinking-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .thinking-dots span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #00c8ff;
+            box-shadow: 0 0 10px #00c8ff;
+            animation: thinkingPulse 1.4s infinite;
+        }
+
+        .thinking-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .thinking-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes thinkingPulse {
+
+            0%,
+            100% {
+                opacity: 0.3;
+                transform: scale(0.8);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.3);
+            }
+        }
+
+        .controls-section {
+            background: rgba(0, 20, 40, 0.5);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .controls-header {
+            padding: 15px 20px;
+            background: rgba(0, 50, 100, 0.2);
+            border-bottom: 1px solid rgba(0, 200, 255, 0.2);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .controls-header:hover {
+            background: rgba(0, 50, 100, 0.3);
+        }
+
+        .controls-header h3 {
+            color: #00c8ff;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .controls-header .toggle-icon {
+            color: #00c8ff;
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+
+        .controls-header.collapsed .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        .controls-content {
+            max-height: 300px;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+
+        .controls-content.collapsed {
+            max-height: 0;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+
+        .control-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-item label {
+            font-weight: 600;
+            color: #00c8ff;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-item select {
+            padding: 10px 14px;
+            background: rgba(0, 50, 100, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #00ffff;
+            font-family: 'Rajdhani', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .control-item select:hover {
+            border-color: #00c8ff;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.4);
+        }
+
+        .control-item select:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            background: rgba(0, 20, 40, 0.5);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 12px;
+            background: rgba(0, 50, 100, 0.2);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00ffff;
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: #00c8ff;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-hint {
+            background: linear-gradient(135deg, rgba(0, 100, 200, 0.1) 0%, rgba(0, 150, 255, 0.1) 100%);
+            border-left: 3px solid #00c8ff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .info-hint strong {
+            color: #00c8ff;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 100, 0.2);
+            color: #ff3366;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #ff0064;
+            box-shadow: 0 0 20px rgba(255, 0, 100, 0.3);
+        }
+
+        /* Agent Workflow Visualization */
+        .agent-workflow {
+            background: rgba(0, 20, 40, 0.6);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            border-radius: 12px;
+            margin: 20px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.2);
+            display: none;
+        }
+
+        .agent-workflow.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .workflow-header {
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.2) 0%, rgba(0, 100, 200, 0.2) 100%);
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .workflow-header h3 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ffff;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 0;
+        }
+
+        .workflow-toggle {
+            color: #00c8ff;
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+
+        .workflow-header.collapsed .workflow-toggle {
+            transform: rotate(180deg);
+        }
+
+        .workflow-content {
+            max-height: 500px;
+            overflow-y: auto;
+            transition: max-height 0.3s ease;
+        }
+
+        .workflow-content.collapsed {
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .workflow-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .workflow-content::-webkit-scrollbar-track {
+            background: rgba(0, 50, 100, 0.2);
+        }
+
+        .workflow-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 200, 255, 0.5);
+            border-radius: 3px;
+        }
+
+        .workflow-section {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.1);
+        }
+
+        .workflow-section:last-child {
+            border-bottom: none;
+        }
+
+        .workflow-section-title {
+            font-size: 0.85rem;
+            color: #00c8ff;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .state-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-left: 10px;
+        }
+
+        .state-planning {
+            background: rgba(255, 200, 0, 0.2);
+            color: #ffcc00;
+            border: 1px solid #ffcc00;
+        }
+
+        .state-executing {
+            background: rgba(0, 150, 255, 0.2);
+            color: #00aaff;
+            border: 1px solid #00aaff;
+        }
+
+        .state-evaluating {
+            background: rgba(150, 0, 255, 0.2);
+            color: #aa00ff;
+            border: 1px solid #aa00ff;
+        }
+
+        .state-complete {
+            background: rgba(0, 255, 100, 0.2);
+            color: #00ff66;
+            border: 1px solid #00ff66;
+        }
+
+        .plan-steps {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        .plan-step {
+            padding: 8px 12px;
+            background: rgba(0, 50, 100, 0.3);
+            border-left: 3px solid rgba(0, 200, 255, 0.5);
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            color: #b0e0ff;
+        }
+
+        .plan-step.executing {
+            border-left-color: #00aaff;
+            background: rgba(0, 100, 200, 0.3);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .plan-step.completed {
+            border-left-color: #00ff66;
+            background: rgba(0, 100, 50, 0.3);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .execution-result {
+            padding: 10px;
+            background: rgba(0, 30, 60, 0.4);
+            border-radius: 6px;
+            margin: 8px 0;
+            font-size: 0.75rem;
+        }
+
+        .execution-result .step-number {
+            color: #00c8ff;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+
+        .execution-result .step-output {
+            color: #b0e0ff;
+            line-height: 1.4;
+        }
+
+        .quality-score {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 10px 0;
+        }
+
+        .score-label {
+            color: #00c8ff;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .score-bar {
+            flex: 1;
+            height: 8px;
+            background: rgba(0, 50, 100, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff66, #00ffcc);
+            border-radius: 4px;
+            transition: width 1s ease-out;
+            box-shadow: 0 0 10px rgba(0, 255, 100, 0.6);
+        }
+
+        .score-value {
+            color: #00ffcc;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .iteration-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: rgba(0, 100, 200, 0.2);
+            border: 1px solid rgba(0, 150, 255, 0.4);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: #00aaff;
+        }
+
+        .complexity-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .complexity-simple {
+            background: rgba(0, 255, 100, 0.2);
+            color: #00ff66;
+            border: 1px solid #00ff66;
+        }
+
+        .complexity-medium {
+            background: rgba(255, 200, 0, 0.2);
+            color: #ffcc00;
+            border: 1px solid #ffcc00;
+        }
+
+        .complexity-complex {
+            background: rgba(255, 0, 100, 0.2);
+            color: #ff3366;
+            border: 1px solid #ff3366;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .ai-entity {
+                width: 150px;
+                height: 150px;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .message-content {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Conversation History Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Conversations</h2>
+            <button class="sidebar-toggle" onclick="toggleSidebar()">✕</button>
+        </div>
+
+        <button class="new-chat-btn" onclick="startNewConversation()">
+            + New Conversation
+        </button>
+
+        <button class="planner-btn" id="plannerBtn" onclick="togglePlannerMode()">
+            📋 Task Planner
+        </button>
+
+        <div class="conversations-list" id="conversationsList">
+            <!-- Conversations will be loaded here dynamically -->
+        </div>
+
+        <div class="sidebar-footer">
+            <span id="conversationCount">0 conversations</span>
+        </div>
+    </div>
+
+    <!-- Sidebar open button (shown when sidebar is collapsed) -->
+    <button class="sidebar-open-btn" onclick="toggleSidebar()">☰ History</button>
+
+    <div class="app-container">
+        <div class="header">
+            <h1>J.A.R.V.I.S.</h1>
+            <p>Just A Rather Very Intelligent System</p>
+            <button class="reset-memory-btn" onclick="resetMemory()" title="Clear all conversation history">
+                Reset Memory
+            </button>
+        </div>
+
+        <div class="main-content">
+            <div class="voice-hero">
+                <div class="ai-entity" id="aiEntity">
+                    <div class="blob-container">
+                        <canvas id="liquidCanvas"></canvas>
+                        <div class="entity-glow"></div>
+                    </div>
+                </div>
+
+                <div class="status-text" id="statusText">VOICE COMMAND READY</div>
+            </div>
+
+            <div class="info-hint">
+                <strong>System Status:</strong> Speak in any language - AI will auto-detect.
+                Response language controls my reply. All systems operational.
+            </div>
+
+            <div class="conversation-section">
+                <div class="conversation-area" id="conversationArea">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            <div>Good evening, sir. JARVIS online and ready for your command.</div>
+                            <div class="message-meta">JARVIS - Ready</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Workflow Visualization -->
+            <div class="agent-workflow" id="agentWorkflow">
+                <div class="workflow-header" onclick="toggleWorkflow()">
+                    <h3>🧠 AI Thinking Process</h3>
+                    <span class="workflow-toggle">▼</span>
+                </div>
+                <div class="workflow-content" id="workflowContent">
+                    <!--Workflow sections populated dynamically -->
+                </div>
+            </div>
+
+            <div class="metrics" id="metrics" style="display: none;">
+                <div class="metric">
+                    <div class="metric-value" id="sttTime">-</div>
+                    <div class="metric-label">STT</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="llmTime">-</div>
+                    <div class="metric-label">LLM</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="ttsTime">-</div>
+                    <div class="metric-label">TTS</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="totalTime">-</div>
+                    <div class="metric-label">Total</div>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="controls-header" id="controlsHeader">
+                    <h3>Advanced Settings</h3>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div class="controls-content" id="controlsContent">
+                    <div class="control-grid">
+                        <div class="control-item">
+                            <label>Response Language</label>
+                            <select id="language">
+                                <option value="hi">Hindi</option>
+                                <option value="en">English</option>
+                                <option value="mr">Marathi</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label>STT Engine</label>
+                            <select id="sttEngine">
+                                <option value="groq-whisper">Groq Whisper</option>
+                                <option value="whisper">Whisper Local</option>
+                                <option value="reverie">Reverie API</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label>Model Size</label>
+                            <select id="sttModel">
+                                <option value="tiny">Tiny</option>
+                                <option value="base" selected>Base</option>
+                                <option value="small">Small</option>
+                                <option value="medium">Medium</option>
+                                <option value="large">Large</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label>TTS Engine</label>
+                            <select id="ttsEngine">
+                                <option value="edge" selected>Edge TTS (Fast)</option>
+                                <option value="gtts">Google TTS</option>
+                                <option value="google_cloud">Cloud TTS</option>
+                            </select>
+                        </div>
+
+                        <div class="control-item">
+                            <label>TTS Speed</label>
+                            <div
+                                style="display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 20px;">
+                                <input type="range" id="ttsSpeed" min="0.5" max="2.0" step="0.1" value="1.0"
+                                    style="flex: 1; accent-color: #00d2ff; cursor: pointer;">
+                                <span id="speedValue"
+                                    style="min-width: 40px; font-weight: bold; color: #00d2ff;">1.0x</span>
+                            </div>
+                        </div>
+
+                        <div class="control-item" style="grid-column: 1 / -1;">
+                            <label>Available Tools</label>
+                            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                <button class="tool-btn" id="eligibilityBtn" onclick="toggleTool('eligibility_engine')">
+                                    Eligibility Engine
+                                </button>
+                                <button class="tool-btn" id="mockApiBtn" onclick="toggleTool('mock_api')">
+                                    Mock API
+                                </button>
+                                <button class="tool-btn" id="retrievalBtn" onclick="toggleTool('retrieval_system')">
+                                    Retrieval System
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="control-item" style="grid-column: 1 / -1;">
+                            <label>Agentic Mode</label>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="autogen-btn" id="autogenBtn" onclick="toggleAutoGen()">
+                                    AutoGen Multi-Agent
+                                </button>
+                                <button class="tool-btn" id="ragUploadBtn" onclick="openRagModal()">
+                                    Knowledge Base
+                                </button>
+                            </div>
+                            <small style="color: #999; font-size: 0.85rem;">
+                                Uses Planner → Executor → Evaluator workflow (requires OPENAI_API_KEY)
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JARVIS Memory System -->
+    <script src="/db/jarvis_memory.js"></script>
+
+    <script>
+        // Initialize JARVIS Memory
+        let jarvisMemory;
+
+        async function initializeMemory() {
+            try {
+                jarvisMemory = new JARVISMemory();
+                await jarvisMemory.init();
+
+                // Load context from previous session
+                const context = await jarvisMemory.getContextHistory(5);
+                if (context && context.length > 0) {
+                    conversationHistory = context;
+                    console.log(`✓ Loaded ${context.length} messages from memory`);
+                }
+
+                // Show stats
+                const stats = await jarvisMemory.getStatistics();
+                console.log('📊 Memory Stats:', stats);
+
+                // Load conversations list in sidebar
+                await loadConversationsList();
+            } catch (error) {
+                console.error('Memory initialization failed:', error);
+                console.log('⚠️ Continuing without memory persistence');
+            }
+        }
+
+        // Tool toggle functionality
+        const activeTools = new Set();
+
+        function toggleTool(toolName) {
+            const btnId = toolName === 'eligibility_engine' ? 'eligibilityBtn' :
+                toolName === 'mock_api' ? 'mockApiBtn' :
+                    toolName === 'retrieval_system' ? 'retrievalBtn' : null;
+
+            if (!btnId) return;
+
+            const btn = document.getElementById(btnId);
+
+            if (activeTools.has(toolName)) {
+                // Deactivate
+                activeTools.delete(toolName);
+                btn.classList.remove('active');
+                console.log(`🔧 Tool deactivated: ${toolName}`);
+                addSystemMessage(`Tool deactivated: ${toolName}`);
+            } else {
+                // Activate
+                activeTools.add(toolName);
+                btn.classList.add('active');
+                console.log(`🔧 Tool activated: ${toolName}`);
+                addSystemMessage(`Tool activated: ${toolName} is now available for use`);
+            }
+        }
+
+        // Make function global
+        window.toggleTool = toggleTool;
+
+        // AutoGen Mode Management - Connected to CrewAI Agent
+        let autogenMode = false;
+        let agentTaskId = null;
+        let agentPollInterval = null;
+
+        function toggleAutoGen() {
+            autogenMode = !autogenMode;
+            const btn = document.getElementById('autogenBtn');
+            const statusText = document.getElementById('statusText');
+
+            if (autogenMode) {
+                btn.classList.add('active');
+                statusText.textContent = 'AGENT MODE - GIVE ME A TASK';
+                statusText.style.color = '#cc99ff';
+                addSystemMessage('🤖 CrewAI Agent activated! Speak a task and I will browse the web to complete it for you.');
+                addSystemMessage('💡 Try: "Search for Python tutorials" or "Find eligibility criteria for PM Kisan scheme"');
+            } else {
+                btn.classList.remove('active');
+                statusText.textContent = 'READY';
+                statusText.style.color = '';
+                addSystemMessage('Agent deactivated - back to normal chat mode');
+
+                // Stop any running agent
+                if (agentTaskId) {
+                    stopCrewAIAgent();
+                }
+            }
+        }
+
+        // Make function global
+        window.toggleAutoGen = toggleAutoGen;
+
+        // ===== CREWAI AGENT FUNCTIONS =====
+
+        async function startCrewAIAgent(task) {
+            const language = document.getElementById('language').value;
+            const langNames = { 'en': 'English', 'hi': 'Hindi', 'mr': 'Marathi' };
+            const langName = langNames[language] || 'English';
+
+            // Append language instruction to task
+            const taskWithLang = `${task} (Please provide final results in ${langName} language)`;
+
+            addSystemMessage(`Starting Agent for: "${task.substring(0, 50)}..."`);
+
+            try {
+                const response = await fetch('/api/crewai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        task: taskWithLang,
+                        interactive: true,
+                        use_rl_engine: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    agentTaskId = data.task_id;
+                    addSystemMessage(`Agent started (ID: ${agentTaskId})`);
+
+                    // Speak confirmation
+                    speakAgentUpdate('Agent started. I am now browsing the web to complete your task.');
+
+                    // Start polling for status
+                    startAgentPolling();
+                } else {
+                    addSystemMessage(`Agent error: ${data.error}`);
+                    speakAgentUpdate(`Agent failed to start: ${data.error}`);
+                }
+            } catch (error) {
+                addSystemMessage(`Network error: ${error.message}`);
+                speakAgentUpdate('Failed to connect to agent service.');
+            }
+        }
+
+        function startAgentPolling() {
+            if (agentPollInterval) clearInterval(agentPollInterval);
+
+            let lastStatus = '';
+            let spokenStates = new Set(); // Avoid repeating same state speech
+
+            agentPollInterval = setInterval(async () => {
+                if (!agentTaskId) {
+                    clearInterval(agentPollInterval);
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/crewai/status/${agentTaskId}`);
+                    const data = await response.json();
+
+                    if (data.status === 'running') {
+                        // Update status if changed
+                        if (data.latest && data.latest !== lastStatus) {
+                            lastStatus = data.latest;
+                            const stepInfo = data.step ? `Step ${data.step}: ` : '';
+                            addSystemMessage(`[RUNNING] ${stepInfo}${data.latest.substring(0, 80)}...`);
+
+                            // Speak key state changes (but not every update)
+                            const state = data.state || '';
+                            if (state && !spokenStates.has(state)) {
+                                spokenStates.add(state);
+                                // Speak state transitions
+                                if (state.includes('observe') || state.includes('OBSERVE')) {
+                                    speakAgentUpdate('Observing the page...');
+                                } else if (state.includes('plan') || state.includes('PLAN')) {
+                                    speakAgentUpdate('Planning next action...');
+                                } else if (state.includes('act') || state.includes('ACT')) {
+                                    speakAgentUpdate('Executing action...');
+                                }
+                            }
+                        }
+
+                        // Show current state
+                        const statusText = document.getElementById('statusText');
+                        statusText.textContent = `AGENT: ${data.state || 'Working'}`;
+
+                    } else if (data.status === 'complete') {
+                        clearInterval(agentPollInterval);
+                        agentPollInterval = null;
+
+                        addSystemMessage('Agent task completed!');
+
+                        // Build comprehensive result message
+                        let resultParts = [];
+
+                        if (data.data) {
+                            // Final observation (page title, URL)
+                            const observation = data.data.final_observation;
+                            if (observation) {
+                                if (observation.title) {
+                                    resultParts.push(`Found: ${observation.title}`);
+                                }
+                                if (observation.url) {
+                                    addSystemMessage(`URL: ${observation.url}`);
+                                }
+                            }
+
+                            // Final result summary from agent
+                            if (data.data.final_result) {
+                                resultParts.push(data.data.final_result);
+                                addMessage('assistant', data.data.final_result, 'AGENT RESULT');
+                            }
+
+                            // Extracted information
+                            if (data.data.extracted_info) {
+                                const info = data.data.extracted_info;
+                                let infoText = '';
+
+                                if (typeof info === 'string') {
+                                    infoText = info;
+                                } else if (Array.isArray(info)) {
+                                    infoText = info.slice(0, 5).join('. ');
+                                } else if (typeof info === 'object') {
+                                    infoText = Object.entries(info)
+                                        .slice(0, 5)
+                                        .map(([k, v]) => `${k}: ${v}`)
+                                        .join('. ');
+                                }
+
+                                if (infoText) {
+                                    resultParts.push(infoText);
+                                    addSystemMessage(`Extracted: ${infoText.substring(0, 300)}...`);
+                                }
+                            }
+
+                            // Action summary
+                            if (data.data.action_history && data.data.action_history.length > 0) {
+                                const lastAction = data.data.action_history[data.data.action_history.length - 1];
+                                addSystemMessage(`📝 Last action: ${lastAction.action || 'Completed'}`);
+                            }
+                        }
+
+                        // Speak the comprehensive result
+                        const fullResult = resultParts.length > 0
+                            ? `Task complete. ${resultParts.join('. ').substring(0, 500)}`
+                            : 'Task completed successfully.';
+
+                        addMessage('assistant', fullResult, 'AGENT');
+                        speakAgentUpdate(fullResult);
+
+                        // Reset status
+                        const statusText = document.getElementById('statusText');
+                        statusText.textContent = 'AGENT MODE - TASK COMPLETE';
+                        statusText.style.color = '#00ff88';
+
+                        agentTaskId = null;
+
+                    } else if (data.status === 'failed') {
+                        clearInterval(agentPollInterval);
+                        agentPollInterval = null;
+
+                        const errorMsg = data.error || 'Unknown error occurred';
+                        addSystemMessage(`Agent failed: ${errorMsg}`);
+                        speakAgentUpdate(`Agent task failed. ${errorMsg}. Please try again.`);
+
+                        const statusText = document.getElementById('statusText');
+                        statusText.textContent = 'AGENT MODE - READY';
+                        statusText.style.color = '#cc99ff';
+
+                        agentTaskId = null;
+                    }
+                } catch (error) {
+                    console.error('Agent polling error:', error);
+                }
+            }, 2000);
+        }
+
+        async function stopCrewAIAgent() {
+            if (!agentTaskId) return;
+
+            try {
+                await fetch(`/api/crewai/stop/${agentTaskId}`, { method: 'POST' });
+                addSystemMessage('Agent stopped');
+            } catch (error) {
+                console.error('Error stopping agent:', error);
+            }
+
+            if (agentPollInterval) {
+                clearInterval(agentPollInterval);
+                agentPollInterval = null;
+            }
+            agentTaskId = null;
+        }
+
+        // Translate text to selected language using LLM
+        async function translateText(text, targetLanguage) {
+            const langNames = { 'en': 'English', 'hi': 'Hindi', 'mr': 'Marathi' };
+            const langName = langNames[targetLanguage] || 'English';
+
+            // Skip translation if already short or if target is English
+            if (targetLanguage === 'en' || text.length < 20) {
+                return text;
+            }
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: `Translate the following text to ${langName}. Only return the translation, nothing else:\n\n"${text}"`,
+                        language: targetLanguage,
+                        conversation_history: []
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success && data.response) {
+                    console.log(`✓ Translated to ${langName}: ${data.response.substring(0, 50)}...`);
+                    return data.response;
+                }
+                return text;  // Fallback to original
+            } catch (error) {
+                console.error('Translation error:', error);
+                return text;  // Fallback to original
+            }
+        }
+
+        // Speak agent update with translation to selected language
+        async function speakAgentUpdate(text) {
+            try {
+                const language = document.getElementById('language').value;
+                const ttsEngine = document.getElementById('ttsEngine').value;
+
+                // Translate text to selected language first
+                let textToSpeak = text;
+                if (language !== 'en') {
+                    console.log(`Translating to ${language}...`);
+                    textToSpeak = await translateText(text, language);
+                }
+
+                const formData = new FormData();
+                formData.append('text', textToSpeak);
+                formData.append('language', language);
+                formData.append('tts_engine', ttsEngine);
+                formData.append('tts_speed', document.getElementById('ttsSpeed').value);
+
+                const response = await fetch('/api/speak', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    playAudio(audioUrl);
+                }
+            } catch (error) {
+                console.error('TTS error:', error);
+            }
+        }
+
+        // Send voice input to running agent (interactive mode)
+        async function sendInputToAgent(message) {
+            if (!agentTaskId) return;
+
+            addSystemMessage(`Sending to agent: "${message}"`);
+
+            try {
+                const response = await fetch(`/api/crewai/interact/${agentTaskId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    addSystemMessage('✓ Input received by agent');
+                } else {
+                    addSystemMessage(`❌ Agent interaction error: ${data.error}`);
+                }
+            } catch (error) {
+                addSystemMessage(`❌ Network error: ${error.message}`);
+            }
+        }
+
+        // Reset Memory Functionality
+        async function resetMemory() {
+            if (!confirm('⚠️ WARNING: This will delete ALL conversation history permanently. Are you sure?')) {
+                return;
+            }
+
+            try {
+                if (jarvisMemory) {
+                    // Clear all sessions and messages
+                    const sessions = await jarvisMemory.getAllSessions();
+                    for (const session of sessions) {
+                        await jarvisMemory.deleteSession(session.sessionId);
+                    }
+
+                    // Start new session
+                    await startNewConversation();
+
+                    console.log('✓ Memory reset complete');
+                    addSystemMessage('Memory cleared - Starting fresh conversation');
+                    alert('✓ Memory successfully reset!');
+                } else {
+                    console.error('Memory system not initialized');
+                    alert('❌ Memory system not available');
+                }
+            } catch (error) {
+                console.error('Failed to reset memory:', error);
+                alert('❌ Failed to reset memory. Please try again.');
+            }
+        }
+
+        // Make function global
+        window.resetMemory = resetMemory;
+
+        // Planner Mode Management
+        let plannerMode = false;
+
+        function togglePlannerMode() {
+            const plannerBtn = document.getElementById('plannerBtn');
+            const statusText = document.getElementById('statusText');
+
+            plannerMode = !plannerMode;
+
+            if (plannerMode) {
+                // Activate planner mode
+                plannerBtn.classList.add('active');
+                plannerBtn.innerHTML = 'Planner Active';
+                statusText.textContent = 'PLANNER MODE - GIVE ME A TASK';
+                statusText.style.color = '#cc99ff';
+
+                // Show notification
+                addMessage('system', 'Planner Mode Activated! Give me a complex task and I will break it down into steps, execute each one, and show you the complete workflow.', 'SYSTEM');
+
+                console.log('📋 Planner Mode: ACTIVE');
+            } else {
+                // Deactivate planner mode
+                plannerBtn.classList.remove('active');
+                plannerBtn.innerHTML = 'Task Planner';
+                statusText.textContent = 'VOICE COMMAND READY';
+                statusText.style.color = '';
+
+                addMessage('system', 'Planner Mode Deactivated. Back to normal conversation mode.', 'SYSTEM');
+
+                console.log('📋 Planner Mode: INACTIVE');
+            }
+        }
+
+        // Add system message helper
+        function addSystemMessage(content) {
+            const conversationArea = document.getElementById('conversationArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+            messageDiv.style.borderLeft = '4px solid #aa00ff';
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div>${content}</div>
+                    <div class="message-meta">SYSTEM</div>
+                </div>
+            `;
+            conversationArea.appendChild(messageDiv);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+        }
+
+        // Liquid Blob Animation
+        const canvas = document.getElementById('liquidCanvas');
+        const ctx = canvas.getContext('2d');
+        const aiEntity = document.getElementById('aiEntity');
+
+        // Set canvas size
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * 2; // Higher resolution
+            canvas.height = rect.height * 2;
+            ctx.scale(2, 2);
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Blob animation parameters
+        let time = 0;
+        let isRecording = false;
+        let isProcessing = false;
+        let mediaRecorder;
+        let audioChunks = [];
+        let conversationHistory = [];
+
+        // Initialize memory system
+        initializeMemory();
+
+        // Sidebar Management
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('collapsed');
+        }
+
+        async function loadConversationsList() {
+            if (!jarvisMemory) return;
+
+            try {
+                const sessions = await jarvisMemory.getAllSessions();
+                const conversationsList = document.getElementById('conversationsList');
+                const conversationCount = document.getElementById('conversationCount');
+
+                // Update count
+                conversationCount.textContent = `${sessions.length} conversation${sessions.length !== 1 ? 's' : ''}`;
+
+                // Clear list
+                conversationsList.innerHTML = '';
+
+                // Load sessions
+                for (const session of sessions) {
+                    // Get first message for preview
+                    const messages = await jarvisMemory.getSessionMessages(session.sessionId);
+                    const firstMessage = messages[0];
+                    const preview = firstMessage ?
+                        (firstMessage.userMessage.substring(0, 40) + (firstMessage.userMessage.length > 40 ? '...' : '')) :
+                        'Empty conversation';
+
+                    // Format date
+                    const date = new Date(session.lastActivity);
+                    const timeAgo = getTimeAgo(date);
+
+                    // Create conversation item
+                    const item = document.createElement('div');
+                    item.className = 'conversation-item';
+                    if (session.sessionId === jarvisMemory.currentSessionId) {
+                        item.classList.add('active');
+                    }
+
+                    item.innerHTML = `
+                        <div class="conversation-title">${preview}</div>
+                        <div class="conversation-meta">
+                            <span>${session.messageCount || 0} messages</span>
+                            <span>${timeAgo}</span>
+                        </div>
+                        <button class="delete-conversation" onclick="window.deleteConversation(event, '${session.sessionId}')">Delete</button>
+                    `;
+
+                    item.onclick = (e) => {
+                        if (!e.target.classList.contains('delete-conversation')) {
+                            loadConversation(session.sessionId);
+                        }
+                    };
+
+                    conversationsList.appendChild(item);
+                }
+            } catch (error) {
+                console.error('Failed to load conversations:', error);
+            }
+        }
+
+        async function loadConversation(sessionId) {
+            if (!jarvisMemory) return;
+
+            try {
+                // Load messages for this session
+                const messages = await jarvisMemory.getSessionMessages(sessionId);
+
+                // Clear current conversation
+                conversationArea.innerHTML = '';
+                conversationHistory = [];
+
+                // Display messages
+                messages.forEach(msg => {
+                    addMessage('user', msg.userMessage, `Confidence ${(msg.transcriptionConfidence * 100).toFixed(0)}%`);
+                    addMessage('assistant', msg.aiResponse, 'JARVIS');
+
+                    // Rebuild conversation history
+                    conversationHistory.push(
+                        { role: 'user', content: msg.userMessage },
+                        { role: 'assistant', content: msg.aiResponse }
+                    );
+                });
+
+                // Update current session
+                jarvisMemory.currentSessionId = sessionId;
+
+                // Update active state in UI
+                document.querySelectorAll('.conversation-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                event.target.closest('.conversation-item').classList.add('active');
+
+                console.log(`✓ Loaded conversation: ${sessionId}`);
+            } catch (error) {
+                console.error('Failed to load conversation:', error);
+            }
+        }
+
+        async function startNewConversation() {
+            if (!jarvisMemory) return;
+
+            try {
+                // Start new session
+                await jarvisMemory.startNewSession();
+
+                // Clear conversation area
+                conversationArea.innerHTML = '';
+                conversationHistory = [];
+
+                // Add welcome message
+                const welcomeMsg = document.createElement('div');
+                welcomeMsg.className = 'message assistant';
+                welcomeMsg.innerHTML = `
+                    <div class="message-content">
+                        <div>Good evening, sir. JARVIS online and ready for your command.</div>
+                        <div class="message-meta">JARVIS - Ready</div>
+                    </div>
+                `;
+                conversationArea.appendChild(welcomeMsg);
+
+                // Reload conversations list
+                await loadConversationsList();
+
+                console.log('✓ New conversation started');
+            } catch (error) {
+                console.error('Failed to start new conversation:', error);
+            }
+        }
+
+        async function deleteConversation(event, sessionId) {
+            event.stopPropagation();
+            event.preventDefault();
+
+            if (!jarvisMemory) {
+                console.error('Memory system not initialized');
+                return;
+            }
+
+            if (!confirm('Delete this conversation? This action cannot be undone.')) return;
+
+            try {
+                await jarvisMemory.deleteSession(sessionId);
+
+                // If deleting current session, start new one
+                if (sessionId === jarvisMemory.currentSessionId) {
+                    await startNewConversation();
+                } else {
+                    await loadConversationsList();
+                }
+
+                console.log('✓ Conversation deleted successfully');
+            } catch (error) {
+                console.error('Failed to delete conversation:', error);
+                alert('Failed to delete conversation. Please try again.');
+            }
+        }
+
+        // Make function globally accessible
+        window.deleteConversation = deleteConversation;
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+
+            const intervals = {
+                year: 31536000,
+                month: 2592000,
+                week: 604800,
+                day: 86400,
+                hour: 3600,
+                minute: 60
+            };
+
+            for (const [unit, secondsInUnit] of Object.entries(intervals)) {
+                const interval = Math.floor(seconds / secondsInUnit);
+                if (interval >= 1) {
+                    return `${interval} ${unit}${interval !== 1 ? 's' : ''} ago`;
+                }
+            }
+
+            return 'Just now';
+        }
+
+        // Agent Workflow Visualization Functions
+        function toggleWorkflow() {
+            const header = document.querySelector('.workflow-header');
+            const content = document.getElementById('workflowContent');
+            header.classList.toggle('collapsed');
+            content.classList.toggle('collapsed');
+        }
+
+        function showAgentWorkflow(metadata) {
+            const workflowPanel = document.getElementById('agentWorkflow');
+            const workflowContent = document.getElementById('workflowContent');
+
+            if (!metadata) {
+                workflowPanel.classList.remove('active');
+                return;
+            }
+
+            // Build workflow HTML
+            let html = '';
+
+            // Overview Section
+            html += `
+                <div class="workflow-section">
+                    <div class="workflow-section-title">
+                        Overview
+                        <span class="iteration-count">Iteration ${metadata.iterations}/${metadata.iterations}</span>
+                        <span class="complexity-badge complexity-${metadata.plan.complexity}">${metadata.plan.complexity}</span>
+                    </div>
+                </div>
+            `;
+
+            // Plan Section with Checkmarks
+            if (metadata.plan && metadata.plan.steps) {
+                html += `
+                    <div class="workflow-section">
+                        <div class="workflow-section-title">
+                            Task List
+                            <span class="state-badge state-complete">All Complete</span>
+                        </div>
+                        <ul class="plan-steps">
+                `;
+
+                metadata.plan.steps.forEach((step, index) => {
+                    // Add large, visible checkmark for completed tasks
+                    html += `
+                        <li class="plan-step completed">
+                            <span style="color: #00ff66; font-size: 1.2rem; font-weight: bold; margin-right: 10px;">✓</span>
+                            <strong>${index + 1}.</strong> ${step}
+                        </li>
+                    `;
+                });
+
+                html += `
+                        </ul>
+                    </div>
+                `;
+            }
+
+            // Evaluation Section
+            if (metadata.evaluation) {
+                const eval = metadata.evaluation;
+                const scorePercent = (eval.quality_score * 100).toFixed(0);
+
+                html += `
+                    <div class="workflow-section">
+                        <div class="workflow-section-title">
+                            Quality Evaluation
+                            <span class="state-badge state-complete">Complete</span>
+                        </div>
+                        <div class="quality-score">
+                            <span class="score-label">Quality Score:</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: ${scorePercent}%"></div>
+                            </div>
+                            <span class="score-value">${scorePercent}%</span>
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.75rem; color: #b0e0ff;">
+                            <strong>Completeness:</strong> ${eval.completeness}
+                        </div>
+                    </div>
+                `;
+            }
+
+            workflowContent.innerHTML = html;
+            workflowPanel.classList.add('active');
+
+            // Scroll to show the workflow
+            setTimeout(() => {
+                workflowPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 300);
+        }
+
+        function hideAgentWorkflow() {
+            const workflowPanel = document.getElementById('agentWorkflow');
+            workflowPanel.classList.remove('active');
+        }
+
+        // Metaball blob class for visual animation
+        class VisualBlob {
+            constructor(x, y, radius) {
+                this.baseX = x;
+                this.baseY = y;
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.baseRadius = radius;
+                this.offsetX = Math.random() * Math.PI * 2;
+                this.offsetY = Math.random() * Math.PI * 2;
+                this.speedX = 0.5 + Math.random() * 0.5;
+                this.speedY = 0.5 + Math.random() * 0.5;
+            }
+
+            update(time, intensity = 1) {
+                const moveRange = this.radius * 0.3 * intensity;
+                this.x = this.baseX + Math.sin(time * this.speedX + this.offsetX) * moveRange;
+                this.y = this.baseY + Math.cos(time * this.speedY + this.offsetY) * moveRange;
+                this.radius = this.baseRadius + Math.sin(time * 2 + this.offsetX) * (this.baseRadius * 0.1 * intensity);
+            }
+        }
+
+        // Create visual blobs for animation
+        const centerX = canvas.width / 4;
+        const centerY = canvas.height / 4;
+        const blobs = [
+            new VisualBlob(centerX, centerY, 40),
+            new VisualBlob(centerX - 20, centerY + 20, 35),
+            new VisualBlob(centerX + 20, centerY + 20, 35),
+            new VisualBlob(centerX, centerY - 25, 30),
+            new VisualBlob(centerX - 15, centerY - 15, 28),
+            new VisualBlob(centerX + 15, centerY - 15, 28),
+        ];
+
+        // Animation loop
+        function animate() {
+            const width = canvas.width / 2;
+            const height = canvas.height / 2;
+            ctx.clearRect(0, 0, width, height);
+
+            time += 0.02;
+            const intensity = isRecording ? 2.5 : isProcessing ? 1.8 : 1;
+
+            // Update blobs
+            blobs.forEach(blob => blob.update(time, intensity));
+
+            // Draw metaballs with glow
+            const imageData = ctx.createImageData(width, height);
+            const data = imageData.data;
+
+            for (let x = 0; x < width; x++) {
+                for (let y = 0; y < height; y++) {
+                    let sum = 0;
+                    blobs.forEach(blob => {
+                        const dx = x - blob.x;
+                        const dy = y - blob.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        sum += blob.radius * blob.radius / (dist * dist + 0.01);
+                    });
+
+                    const index = (y * width + x) * 4;
+
+                    if (sum > 1) {
+                        // Core color
+                        if (isRecording) {
+                            data[index] = 255;     // R
+                            data[index + 1] = 0;   // G
+                            data[index + 2] = 100; // B
+                        } else if (isProcessing) {
+                            data[index] = 0;       // R
+                            data[index + 1] = 255; // G
+                            data[index + 2] = 200; // B
+                        } else {
+                            data[index] = 0;       // R
+                            data[index + 1] = 200; // G
+                            data[index + 2] = 255; // B
+                        }
+                        data[index + 3] = Math.min(255, (sum - 1) * 150);
+                    } else if (sum > 0.5) {
+                        // Glow edge
+                        const alpha = (sum - 0.5) * 255;
+                        if (isRecording) {
+                            data[index] = 255;
+                            data[index + 1] = 50;
+                            data[index + 2] = 150;
+                        } else if (isProcessing) {
+                            data[index] = 0;
+                            data[index + 1] = 255;
+                            data[index + 2] = 220;
+                        } else {
+                            data[index] = 0;
+                            data[index + 1] = 220;
+                            data[index + 2] = 255;
+                        }
+                        data[index + 3] = alpha;
+                    }
+                }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // UI Elements
+        const statusText = document.getElementById('statusText');
+        const conversationArea = document.getElementById('conversationArea');
+        const metricsDiv = document.getElementById('metrics');
+        const controlsHeader = document.getElementById('controlsHeader');
+        const controlsContent = document.getElementById('controlsContent');
+
+        // Toggle controls
+        controlsHeader.addEventListener('click', () => {
+            controlsHeader.classList.toggle('collapsed');
+            controlsContent.classList.toggle('collapsed');
+        });
+
+        // Voice recording
+        let recordingTimeout = null;
+        let countdownInterval = null;
+        let recordingStartTime = null;  // Track when recording started
+        const MIN_RECORDING_MS = 1500;  // Minimum 1.5 seconds recording
+
+        // TTS Speed display update
+        const ttsSpeed = document.getElementById('ttsSpeed');
+        const speedValue = document.getElementById('speedValue');
+        ttsSpeed.addEventListener('input', () => {
+            speedValue.textContent = ttsSpeed.value + 'x';
+        });
+
+        aiEntity.addEventListener('click', toggleRecording);
+
+        async function toggleRecording() {
+            // Prevent action while processing
+            if (isProcessing) {
+                console.log('Still processing, please wait...');
+                return;
+            }
+
+            if (!isRecording) {
+                statusText.textContent = '⌛ REQUESTING MIC...';
+                statusText.classList.add('processing');
+                await startRecording();
+            } else {
+                // Check minimum recording time
+                const recordingDuration = Date.now() - recordingStartTime;
+                if (recordingDuration < MIN_RECORDING_MS) {
+                    console.log(`Recording too short (${recordingDuration}ms), waiting...`);
+                    statusText.textContent = 'Keep speaking...';
+                    return;  // Don't stop yet
+                }
+                stopRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                recordingStartTime = Date.now();  // Mark start time
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    // Check if we have audio data
+                    if (audioChunks.length === 0) {
+                        console.error('No audio chunks recorded');
+                        showError('No audio captured. Please try again.');
+                        resetEntityState();
+                        stream.getTracks().forEach(track => track.stop());
+                        return;
+                    }
+
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    console.log(`Audio blob size: ${audioBlob.size} bytes`);
+
+                    if (audioBlob.size < 1000) {
+                        console.error('Audio too small:', audioBlob.size);
+                        showError('Recording too short. Please speak for at least 2 seconds.');
+                        resetEntityState();
+                        stream.getTracks().forEach(track => track.stop());
+                        return;
+                    }
+
+                    await processVoiceInput(audioBlob);
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                // Request data every 100ms for better capture
+                mediaRecorder.start(100);
+                isRecording = true;
+                aiEntity.classList.add('recording');
+                statusText.textContent = '🔴 LISTENING - Speak now, click to stop';
+                statusText.classList.remove('processing');
+                statusText.classList.add('recording');
+
+                console.log('🎤 Recording started');
+
+                // Auto-stop after 10 seconds
+                let timeLeft = 10;
+                recordingTimeout = setTimeout(() => {
+                    if (isRecording) {
+                        stopRecording();
+                    }
+                }, 10000);
+
+                // Countdown display
+                countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    if (timeLeft > 0 && isRecording) {
+                        statusText.textContent = `🔴 LISTENING - ${timeLeft}s remaining`;
+                    }
+                    if (timeLeft <= 0) {
+                        clearInterval(countdownInterval);
+                    }
+                }, 1000);
+
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                showError('MICROPHONE ACCESS DENIED - Please allow microphone in browser');
+                resetEntityState();
+            }
+        }
+
+        function stopRecording() {
+            console.log('🛑 Stopping recording...');
+
+            // Clear timers
+            if (recordingTimeout) {
+                clearTimeout(recordingTimeout);
+                recordingTimeout = null;
+            }
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                isRecording = false;
+                isProcessing = true;
+                aiEntity.classList.remove('recording');
+                aiEntity.classList.add('processing');
+                statusText.textContent = 'PROCESSING...';
+                statusText.classList.remove('recording');
+                statusText.classList.add('processing');
+            }
+        }
+
+        async function processVoiceInput(audioBlob) {
+            const formData = new FormData();
+            formData.append('audio', audioBlob, 'recording.webm');
+            formData.append('language', document.getElementById('language').value);
+            formData.append('stt_engine', document.getElementById('sttEngine').value);
+            formData.append('stt_model', document.getElementById('sttModel').value);
+            formData.append('tts_engine', document.getElementById('ttsEngine').value);
+            formData.append('tts_speed', document.getElementById('ttsSpeed').value);
+            formData.append('active_tools', JSON.stringify(Array.from(activeTools)));
+            formData.append('conversation_history', JSON.stringify(conversationHistory));
+
+            // Create timeout promise (30 seconds max)
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('Request timeout - Server not responding')), 30000);
+            });
+
+            try {
+                showThinking();
+
+                // ===== AUTOGEN/AGENT MODE - PARALLEL LLM + CREWAI =====
+                if (autogenMode) {
+                    // First, just transcribe the audio (STT only)
+                    const transcribeData = new FormData();
+                    transcribeData.append('audio', audioBlob, 'recording.webm');
+                    transcribeData.append('language', document.getElementById('language').value);
+                    transcribeData.append('stt_engine', document.getElementById('sttEngine').value);
+                    transcribeData.append('stt_model', document.getElementById('sttModel').value);
+                    transcribeData.append('tts_speed', document.getElementById('ttsSpeed').value);
+
+                    const transcribeResponse = await fetch('/api/transcribe', {
+                        method: 'POST',
+                        body: transcribeData
+                    });
+
+                    const transcribeResult = await transcribeResponse.json();
+
+                    if (transcribeResult.success && transcribeResult.text) {
+                        const userMessage = transcribeResult.text;
+                        const language = document.getElementById('language').value;
+
+                        addMessage('user', userMessage, `Confidence ${(transcribeResult.confidence * 100).toFixed(0)}%`);
+
+                        // Check if agent is already running
+                        if (agentTaskId) {
+                            // Send as interactive input to running agent
+                            removeThinking();
+                            await sendInputToAgent(userMessage);
+                            speakAgentUpdate('Got it. Sending your instruction to the agent.');
+                        } else {
+                            // === RUN BOTH IN PARALLEL ===
+                            // 1. Get immediate LLM response (with TTS)
+                            // 2. Start CrewAI agent in background
+
+                            // Start LLM chat response (for immediate voice feedback)
+                            const llmPromise = fetch('/api/chat', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    message: userMessage,
+                                    language: language,
+                                    conversation_history: conversationHistory,
+                                    tts_speed: document.getElementById('ttsSpeed').value,
+                                    active_tools: Array.from(activeTools)
+                                })
+                            }).then(res => res.json()).catch(err => {
+                                console.error('LLM request failed:', err);
+                                return { success: false, error: err.message };
+                            });
+
+                            // Start CrewAI agent in background with error handling
+                            try {
+                                startCrewAIAgent(userMessage);
+                            } catch (agentError) {
+                                console.error('Agent start failed:', agentError);
+                                addSystemMessage(`⚠️ Agent failed to start: ${agentError.message}`);
+                            }
+
+                            // Wait for LLM response (this should always complete)
+                            let llmResult;
+                            try {
+                                llmResult = await llmPromise;
+                            } catch (llmError) {
+                                console.error('LLM await failed:', llmError);
+                                llmResult = { success: false, error: llmError.message };
+                            }
+
+                            removeThinking();
+
+                            if (llmResult && llmResult.success) {
+                                // Show and speak the immediate LLM response
+                                addMessage('assistant', llmResult.response, 'JARVIS (processing...)', llmResult.rag_grounded);
+
+                                conversationHistory.push(
+                                    { role: 'user', content: userMessage },
+                                    { role: 'assistant', content: llmResult.response }
+                                );
+
+                                // Speak the LLM response in selected language (uses translator)
+                                await speakAgentUpdate(llmResult.response);
+
+                                addSystemMessage('🤖 Agent is now working in the background. You\'ll hear the result when it completes.');
+                            } else {
+                                // Even if LLM fails, still inform user agent is working
+                                const langNames = { 'en': 'English', 'hi': 'Hindi', 'mr': 'Marathi' };
+                                const langName = langNames[language] || language;
+
+                                const fallbackMsg = `Processing your request: "${userMessage.substring(0, 50)}..."`;
+                                addMessage('assistant', fallbackMsg, 'JARVIS');
+                                await speakAgentUpdate(`I'm working on your request. The agent is searching for information.`);
+
+                                addSystemMessage(`⚠️ Quick response unavailable, but agent is still working...`);
+                            }
+                        }
+
+                        resetEntityState();
+                    } else {
+                        removeThinking();
+                        const errorMsg = transcribeResult.error || 'No speech detected';
+                        showError(`PROCESSING FAILED: ${errorMsg}`);
+                        resetEntityState();
+                    }
+                    return;
+                }
+
+                // ===== NORMAL CHAT MODE =====
+                // Race between fetch and timeout
+                const response = await Promise.race([
+                    fetch('/api/voice-chat', {
+                        method: 'POST',
+                        body: formData
+                    }),
+                    timeoutPromise
+                ]);
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status} ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                removeThinking();
+
+                if (result.success) {
+                    addMessage('user', result.transcription, `Confidence ${(result.transcription_confidence * 100).toFixed(0)}%`);
+
+                    conversationHistory.push(
+                        { role: 'user', content: result.transcription },
+                        { role: 'assistant', content: result.llm_response }
+                    );
+
+                    // Save to memory
+                    if (jarvisMemory) {
+                        try {
+                            await jarvisMemory.saveMessage({
+                                userMessage: result.transcription,
+                                aiResponse: result.llm_response,
+                                language: document.getElementById('language').value,
+                                transcriptionConfidence: result.transcription_confidence,
+                                detectedLanguage: result.detected_language,
+                                timings: result.timings,
+                                sttEngine: document.getElementById('sttEngine').value,
+                                ttsEngine: document.getElementById('ttsEngine').value
+                            });
+                            console.log('✓ Conversation saved to memory');
+
+                            // Update sidebar
+                            await loadConversationsList();
+                        } catch (error) {
+                            console.warn('Failed to save to memory:', error);
+                        }
+                    }
+
+                    if (result.llm_response) {
+                        addMessage('assistant', result.llm_response, 'JARVIS', result.rag_grounded);
+
+                        // Stop any current audio
+                        if (window.currentAudio) {
+                            window.currentAudio.pause();
+                        }
+
+                        if (result.audio_url) {
+                            playAudio(result.audio_url);
+                        }
+                    }
+                    updateMetrics(result.timings);
+                    resetEntityState();
+                } else {
+                    const errorMsg = result.error || 'Unknown error occurred';
+                    showError(`PROCESSING FAILED: ${errorMsg}`);
+                    console.error('API Error:', result);
+                    resetEntityState();
+                }
+
+            } catch (error) {
+                console.error('Error processing voice:', error);
+                removeThinking();
+
+                // Detailed error messages
+                let errorMsg = 'NETWORK ERROR';
+                if (error.message.includes('timeout')) {
+                    errorMsg = 'REQUEST TIMEOUT - Server took too long to respond';
+                } else if (error.message.includes('Failed to fetch')) {
+                    errorMsg = 'CONNECTION ERROR - Cannot reach server';
+                } else {
+                    errorMsg = `ERROR: ${error.message}`;
+                }
+
+                showError(errorMsg);
+                resetEntityState();
+            }
+        }
+
+        function resetEntityState() {
+            isProcessing = false;
+            aiEntity.classList.remove('processing');
+            statusText.textContent = 'READY';
+            statusText.classList.remove('processing');
+        }
+
+        function addMessage(type, content, meta, isGrounded = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            let groundedBadge = isGrounded ?
+                '<div style="display: inline-flex; align-items: center; background: rgba(0, 255, 136, 0.15); border: 1px solid rgba(0, 255, 136, 0.4); color: #00ff88; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; margin-bottom: 5px; font-family: Orbitron, sans-serif;">GROUNDED</div>' : '';
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${groundedBadge}
+                    <div>${content}</div>
+                    <div class="message-meta">${meta || ''}</div>
+                </div>
+            `;
+            conversationArea.appendChild(messageDiv);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+        }
+
+        function showThinking() {
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'message assistant';
+            thinkingDiv.id = 'thinkingIndicator';
+            thinkingDiv.innerHTML = `
+                <div class="thinking">
+                    <div style="color: #00c8ff; font-size: 0.85rem;">Analyzing</div>
+                    <div class="thinking-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            conversationArea.appendChild(thinkingDiv);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+        }
+
+        function removeThinking() {
+            const thinkingDiv = document.getElementById('thinkingIndicator');
+            if (thinkingDiv) thinkingDiv.remove();
+        }
+
+        function playAudio(audioUrl) {
+            const audio = new Audio(audioUrl);
+            audio.play().catch(err => console.error('Audio error:', err));
+        }
+
+        function updateMetrics(timings) {
+            if (timings) {
+                document.getElementById('sttTime').textContent = timings.stt || '-';
+                document.getElementById('llmTime').textContent = timings.llm || '-';
+                document.getElementById('ttsTime').textContent = timings.tts || '-';
+                document.getElementById('totalTime').textContent = timings.total || '-';
+                metricsDiv.style.display = 'grid';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            conversationArea.appendChild(errorDiv);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+            setTimeout(() => errorDiv.remove(), 5000);
+        }
+
+        // RAG Modal Functions
+        function openRagModal() {
+            document.getElementById('ragModal').style.display = 'block';
+        }
+
+        function closeRagModal() {
+            document.getElementById('ragModal').style.display = 'none';
+        }
+
+        async function uploadRagContent() {
+            const title = document.getElementById('ragTitle').value;
+            const text = document.getElementById('ragText').value;
+            const fileInput = document.getElementById('ragFile');
+            const file = fileInput.files[0];
+            const status = document.getElementById('ragStatus');
+
+            if (!text && !file) {
+                status.textContent = 'Please provide text or a file';
+                status.style.color = '#ff6666';
+                return;
+            }
+
+            const formData = new FormData();
+            if (title) formData.append('title', title);
+            if (text) formData.append('text', text);
+            if (file) formData.append('file', file);
+
+            status.textContent = 'Uploading...';
+            status.style.color = '#cc99ff';
+
+            try {
+                const response = await fetch('/api/rag/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    status.textContent = `✓ ${result.message}`;
+                    status.style.color = '#00ff88';
+                    addSystemMessage(`📄 Knowledge base updated: ${result.kb_size} documents loaded.`);
+
+                    // Clear inputs
+                    document.getElementById('ragTitle').value = '';
+                    document.getElementById('ragText').value = '';
+                    fileInput.value = '';
+
+                    setTimeout(closeRagModal, 2000);
+                } else {
+                    status.textContent = `❌ ${result.error}`;
+                    status.style.color = '#ff6666';
+                }
+            } catch (error) {
+                status.textContent = `❌ Network Error: ${error.message}`;
+                status.style.color = '#ff6666';
+            }
+        }
+    </script>
+
+    <!-- RAG Knowledge Base Modal -->
+    <div id="ragModal" class="plan-modal">
+        <div class="plan-modal-content">
+            <div class="plan-modal-header">
+                <h2>📄 Knowledge Base Upload (RAG)</h2>
+                <button class="plan-close" onclick="closeRagModal()">&times;</button>
+            </div>
+            <div class="plan-modal-body">
+                <div class="control-item">
+                    <label>Document Title (Optional)</label>
+                    <input type="text" id="ragTitle" placeholder="e.g., Company Policy 2024"
+                        style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(150,0,255,0.4); color: white; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+                </div>
+                <div class="control-item">
+                    <label>Paste Text Content</label>
+                    <textarea id="ragText" rows="6" placeholder="Paste information here..."
+                        style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(150,0,255,0.4); color: white; padding: 10px; border-radius: 5px; margin-bottom: 15px; resize: vertical;"></textarea>
+                </div>
+                <div class="control-item">
+                    <label>Or Upload File (.txt, .pdf)</label>
+                    <input type="file" id="ragFile" accept=".txt,.pdf"
+                        style="width: 100%; color: #ccc; margin-bottom: 10px;">
+                </div>
+                <div id="ragStatus" style="margin-top: 10px; font-size: 0.9rem;"></div>
+            </div>
+            <div class="plan-modal-footer">
+                <button class="plan-cancel-btn" onclick="closeRagModal()">Cancel</button>
+                <button class="plan-execute-btn" onclick="uploadRagContent()">Add to Knowledge Base</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agentic Plan Modal -->
+    <div id="planModal" class="plan-modal">
+        <div class="plan-modal-content">
+            <div class="plan-modal-header">
+                <h2>📋 Agentic Task Plan</h2>
+                <button class="plan-close" onclick="closePlanModal()">&times;</button>
+            </div>
+            <div class="plan-modal-body">
+                <div id="planTask" class="plan-task"></div>
+                <div id="planSteps" class="plan-steps-container"></div>
+            </div>
+            <div class="plan-modal-footer">
+                <button class="plan-cancel-btn" onclick="closePlanModal()">Cancel</button>
+                <button class="plan-execute-btn" onclick="executePlan()">Execute Plan</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Plan Modal Styles */
+        .plan-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 20, 0.9);
+            backdrop-filter: blur(10px);
+        }
+
+        .plan-modal-content {
+            position: relative;
+            margin: 5% auto;
+            width: 90%;
+            max-width: 700px;
+            background: linear-gradient(135deg, rgba(10, 0, 30, 0.95) 0%, rgba(30, 0, 60, 0.95) 100%);
+            border: 2px solid rgba(150, 0, 255, 0.5);
+            border-radius: 15px;
+            box-shadow: 0 0 40px rgba(150, 0, 255, 0.6);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .plan-modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(150, 0, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .plan-modal-header h2 {
+            margin: 0;
+            color: #cc99ff;
+            font-size: 1.5rem;
+        }
+
+        .plan-close {
+            background: none;
+            border: none;
+            color: #cc99ff;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .plan-close:hover {
+            color: #ff66ff;
+            transform: rotate(90deg);
+        }
+
+        .plan-modal-body {
+            padding: 25px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .plan-task {
+            background: rgba(100, 0, 200, 0.2);
+            border: 1px solid rgba(150, 0, 255, 0.4);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: #ddd;
+            font-size: 1.1rem;
+        }
+
+        .plan-steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .plan-step {
+            background: rgba(0, 100, 200, 0.15);
+            border-left: 4px solid rgba(100, 0, 255, 0.6);
+            border-radius: 6px;
+            padding: 12px 15px;
+            color: #ccc;
+            transition: all 0.3s;
+        }
+
+        .plan-step:hover {
+            background: rgba(100, 0, 200, 0.25);
+            border-left-color: #cc99ff;
+            transform: translateX(5px);
+        }
+
+        .plan-step-number {
+            display: inline-block;
+            background: rgba(150, 0, 255, 0.3);
+            color: #cc99ff;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .plan-modal-footer {
+            padding: 20px 25px;
+            border-top: 1px solid rgba(150, 0, 255, 0.3);
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+        }
+
+        .plan-cancel-btn,
+        .plan-execute-btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .plan-cancel-btn {
+            background: rgba(255, 0, 50, 0.2);
+            border: 1px solid rgba(255, 0, 50, 0.5);
+            color: #ff6666;
+        }
+
+        .plan-cancel-btn:hover {
+            background: rgba(255, 0, 50, 0.3);
+            box-shadow: 0 0 15px rgba(255, 0, 50, 0.5);
+        }
+
+        .plan-execute-btn {
+            background: linear-gradient(135deg, rgba(0, 255, 150, 0.3) 0%, rgba(0, 200, 100, 0.3) 100%);
+            border: 1px solid rgba(0, 255, 150, 0.5);
+            color: #00ff99;
+        }
+
+        .plan-execute-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 150, 0.4) 0%, rgba(0, 200, 100, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(0, 255, 150, 0.6);
+            transform: translateY(-2px);
+        }
+    </style>
+
+    <script>
+        // Agentic Plan Modal Management
+        let currentPlan = null;
+
+        async function showPlanModal(task, steps) {
+            currentPlan = { task, steps };
+
+            // Display task
+            document.getElementById('planTask').innerHTML = `<strong>Task:</strong> ${task}`;
+
+            // Display steps
+            const stepsContainer = document.getElementById('planSteps');
+            stepsContainer.innerHTML = steps.map((step, i) => `
+                <div class="plan-step">
+                    <span class="plan-step-number">Step ${i + 1}</span>
+                    <span>${step}</span>
+                </div>
+            `).join('');
+
+            // Show modal
+            document.getElementById('planModal').style.display = 'block';
+
+            // Change planner button to purple
+            const plannerBtn = document.querySelector('.planner-btn');
+            if (plannerBtn) {
+                plannerBtn.style.background = 'linear-gradient(135deg, rgba(150, 0, 255, 0.4) 0%, rgba(100, 0, 200, 0.4) 100%)';
+                plannerBtn.style.borderColor = '#aa00ff';
+                plannerBtn.style.boxShadow = '0 0 30px rgba(150, 0, 255, 0.8)';
+            }
+        }
+
+        function closePlanModal() {
+            document.getElementById('planModal').style.display = 'none';
+            currentPlan = null;
+
+            // Reset planner button
+            const plannerBtn = document.querySelector('.planner-btn');
+            if (plannerBtn) {
+                plannerBtn.style.background = 'linear-gradient(135deg, rgba(0, 150, 255, 0.2) 0%, rgba(0, 100, 200, 0.2) 100%)';
+                plannerBtn.style.borderColor = 'rgba(0, 150, 255, 0.5)';
+                plannerBtn.style.boxShadow = 'none';
+            }
+        }
+
+        async function executePlan() {
+            if (!currentPlan) return;
+
+            closePlanModal();
+
+            // Show execution message
+            addSystemMessage(`🚀 Executing plan: ${currentPlan.task}`);
+
+            // Execute each step
+            for (let i = 0; i < currentPlan.steps.length; i++) {
+                const step = currentPlan.steps[i];
+                addSystemMessage(`⚙️  Step ${i + 1}/${currentPlan.steps.length}: ${step}`);
+
+                try {
+                    // Call executor API (you'll need to implement this endpoint)
+                    const response = await fetch('/api/execute-step', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            step: step,
+                            stepNumber: i + 1,
+                            totalSteps: currentPlan.steps.length,
+                            task: currentPlan.task
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        addSystemMessage(`Step ${i + 1} completed: ${result.output}`);
+                    } else {
+                        addSystemMessage(`Step ${i + 1} failed: ${result.error}`);
+                    }
+
+                    // Wait a bit between steps
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                } catch (error) {
+                    addSystemMessage(`Step ${i + 1} error: ${error.message}`);
+                }
+            }
+
+            addSystemMessage(`Plan execution complete!`);
+        }
+
+        // Update togglePlannerMode to create plan when activated
+        async function togglePlannerModeWithTask() {
+            plannerMode = !plannerMode;
+            const plannerBtn = document.querySelector('.planner-btn');
+
+            if (plannerMode) {
+                plannerBtn.classList.add('active');
+                addSystemMessage('Task Planner activated - Tell me your task!');
+
+                // Get task from user
+                // This will be triggered when user speaks/types
+            } else {
+                plannerBtn.classList.remove('active');
+                addSystemMessage('Task Planner deactivated');
+            }
+        }
+    </script>
+</body>
+
+</html>

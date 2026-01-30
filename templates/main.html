@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS AI Assistant - Voice + Agent</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a0a2e 50%, #0a1a2a 100%);
+            color: #00ffff;
+        }
+
+        /* Grid animation background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 200, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 200, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        .app-container {
+            height: 100vh;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, rgba(0, 100, 150, 0.3) 0%, rgba(50, 0, 100, 0.3) 100%);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(0, 200, 255, 0.3);
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            text-shadow: 0 0 15px #00c8ff;
+            letter-spacing: 3px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        /* Language selector */
+        .lang-selector {
+            display: flex;
+            gap: 5px;
+        }
+
+        .lang-btn {
+            padding: 8px 15px;
+            background: rgba(0, 100, 200, 0.2);
+            border: 1px solid rgba(0, 200, 255, 0.4);
+            border-radius: 5px;
+            color: #00c8ff;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .lang-btn:hover {
+            background: rgba(0, 150, 255, 0.3);
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, #00c8ff33, #0066ff33);
+            border-color: #00ffff;
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.5);
+        }
+
+        /* Main content area */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Left: Voice Interface */
+        .voice-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .voice-hero {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(0, 10, 20, 0.9);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            box-shadow: 0 0 40px rgba(0, 200, 255, 0.15);
+        }
+
+        /* AI Entity (clickable blob) */
+        .ai-entity {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 20px;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .ai-entity:hover {
+            transform: scale(1.05);
+        }
+
+        .ai-entity:active {
+            transform: scale(0.95);
+        }
+
+        .entity-core {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #00ffff, #0066ff, #330066);
+            box-shadow: 0 0 60px rgba(0, 200, 255, 0.6), inset 0 0 30px rgba(0, 0, 0, 0.5);
+            animation: entityPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes entityPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 60px rgba(0, 200, 255, 0.6);
+            }
+
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 80px rgba(0, 200, 255, 0.8);
+            }
+        }
+
+        .ai-entity.recording .entity-core {
+            background: radial-gradient(circle at 30% 30%, #ff0066, #ff3300, #660033);
+            animation: recordPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes recordPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 60px rgba(255, 0, 100, 0.8);
+            }
+
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 0 100px rgba(255, 0, 100, 1);
+            }
+        }
+
+        .ai-entity.processing .entity-core {
+            background: radial-gradient(circle at 30% 30%, #00ff88, #00cc66, #006633);
+            animation: processPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes processPulse {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            50% {
+                transform: scale(1.03) rotate(5deg);
+            }
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            color: #00c8ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.8);
+        }
+
+        .status-text.recording {
+            color: #ff0066;
+            animation: blink 1s infinite;
+        }
+
+        .status-text.processing {
+            color: #00ff88;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* Conversation area */
+        .conversation-area {
+            flex: 1;
+            background: rgba(0, 10, 20, 0.8);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            padding: 15px;
+            overflow-y: auto;
+            min-height: 200px;
+            max-height: 350px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, rgba(0, 150, 255, 0.3), rgba(100, 0, 200, 0.3));
+            border: 1px solid rgba(0, 200, 255, 0.5);
+        }
+
+        .message.assistant .message-content {
+            background: rgba(0, 50, 100, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+        }
+
+        /* Right: Agent Panel */
+        .agent-panel {
+            background: rgba(10, 10, 30, 0.9);
+            border-radius: 15px;
+            border: 1px solid rgba(150, 0, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .agent-header {
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(100, 0, 200, 0.3), rgba(50, 0, 100, 0.3));
+            border-bottom: 1px solid rgba(150, 0, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .agent-header h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: #cc99ff;
+            letter-spacing: 2px;
+        }
+
+        /* Agent Toggle */
+        .agent-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-switch {
+            width: 50px;
+            height: 26px;
+            background: rgba(100, 100, 100, 0.3);
+            border-radius: 13px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s;
+            border: 1px solid rgba(150, 0, 255, 0.3);
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, #8800ff, #5500aa);
+            border-color: #aa00ff;
+            box-shadow: 0 0 15px rgba(150, 0, 255, 0.5);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        .toggle-switch.active::after {
+            left: 27px;
+        }
+
+        .toggle-label {
+            font-size: 0.8rem;
+            color: #aa88ff;
+        }
+
+        /* Agent Status */
+        .agent-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .agent-status {
+            padding: 15px;
+            background: rgba(50, 0, 100, 0.2);
+            border-radius: 10px;
+            border: 1px solid rgba(150, 0, 255, 0.2);
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .status-label {
+            color: rgba(200, 150, 255, 0.7);
+        }
+
+        .status-value {
+            color: #cc99ff;
+            font-weight: 600;
+        }
+
+        .status-value.active {
+            color: #00ff88;
+        }
+
+        .status-value.error {
+            color: #ff6666;
+        }
+
+        /* Agent Log */
+        .agent-log {
+            flex: 1;
+            background: rgba(0, 0, 20, 0.5);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 0.8rem;
+            font-family: monospace;
+            color: #88aaff;
+            overflow-y: auto;
+            max-height: 200px;
+            border: 1px solid rgba(100, 100, 200, 0.2);
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(100, 100, 200, 0.1);
+        }
+
+        .log-entry.action {
+            color: #00ff88;
+        }
+
+        .log-entry.error {
+            color: #ff6666;
+        }
+
+        .log-entry.info {
+            color: #66ccff;
+        }
+
+        /* Memory Preview */
+        .memory-section {
+            background: rgba(0, 50, 100, 0.2);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid rgba(0, 200, 255, 0.2);
+        }
+
+        .memory-section h4 {
+            font-size: 0.85rem;
+            color: #00c8ff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-items {
+            font-size: 0.75rem;
+            color: rgba(0, 200, 255, 0.7);
+        }
+
+        .memory-item {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.1);
+        }
+
+        /* Footer controls */
+        .footer {
+            padding: 15px 20px;
+            background: rgba(0, 20, 40, 0.8);
+            border-top: 1px solid rgba(0, 200, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, #00c8ff33, #0066ff33);
+            border: 1px solid #00c8ff;
+            color: #00ffff;
+        }
+
+        .control-btn.primary:hover {
+            background: linear-gradient(135deg, #00c8ff55, #0066ff55);
+            box-shadow: 0 0 20px rgba(0, 200, 255, 0.5);
+        }
+
+        .control-btn.danger {
+            background: rgba(255, 0, 100, 0.2);
+            border: 1px solid #ff0066;
+            color: #ff6699;
+        }
+
+        .control-btn.danger:hover {
+            background: rgba(255, 0, 100, 0.4);
+            box-shadow: 0 0 20px rgba(255, 0, 100, 0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+            }
+
+            .agent-panel {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🤖 JARVIS AI</h1>
+            <div class="header-controls">
+                <div class="lang-selector">
+                    <button class="lang-btn active" data-lang="en">EN</button>
+                    <button class="lang-btn" data-lang="hi">हिं</button>
+                    <button class="lang-btn" data-lang="mr">मर</button>
+                </div>
+                <button class="control-btn primary" onclick="resetConversation()">New Chat</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left: Voice Interface -->
+            <section class="voice-section">
+                <div class="voice-hero">
+                    <div class="ai-entity" id="aiEntity" onclick="toggleRecording()">
+                        <div class="entity-core"></div>
+                    </div>
+                    <p class="status-text" id="statusText">Tap to speak</p>
+                    <p style="font-size: 0.8rem; margin-top: 10px; opacity: 0.7;" id="langHint">
+                        Language: English | Click the orb to start
+                    </p>
+                </div>
+
+                <div class="conversation-area" id="conversationArea">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            Hello! I'm JARVIS, your AI assistant. Enable the Agent to help me browse and find
+                            information for you.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Agent Panel -->
+            <aside class="agent-panel">
+                <div class="agent-header">
+                    <h3>🕵️ AGENT</h3>
+                    <div class="agent-toggle">
+                        <span class="toggle-label">OFF</span>
+                        <div class="toggle-switch" id="agentToggle" onclick="toggleAgent()"></div>
+                        <span class="toggle-label">ON</span>
+                    </div>
+                </div>
+
+                <div class="agent-body">
+                    <div class="agent-status">
+                        <div class="status-row">
+                            <span class="status-label">Status:</span>
+                            <span class="status-value" id="agentStatus">Inactive</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Current Step:</span>
+                            <span class="status-value" id="agentStep">-</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">Task:</span>
+                            <span class="status-value" id="agentTask" style="font-size: 0.75rem;">None</span>
+                        </div>
+                    </div>
+
+                    <div class="agent-log" id="agentLog">
+                        <div class="log-entry info">Agent ready. Enable to start.</div>
+                    </div>
+
+                    <div class="memory-section">
+                        <h4>📚 Memory</h4>
+                        <div class="memory-items" id="memoryItems">
+                            <div class="memory-item">No memory loaded</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <button class="control-btn primary" onclick="sendTextInput()">📝 Type Message</button>
+            <button class="control-btn danger" onclick="stopAgent()">⏹ Stop Agent</button>
+        </footer>
+    </div>
+
+    <script>
+        // ===== STATE =====
+        let isRecording = false;
+        let isProcessing = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let currentLanguage = 'en';
+        let conversationHistory = [];
+        let agentEnabled = false;
+        let agentTaskId = null;
+        let statusPollInterval = null;
+
+        const langLabels = {
+            'en': 'English',
+            'hi': 'हिंदी',
+            'mr': 'मराठी'
+        };
+
+        const langHints = {
+            'en': 'Language: English | Click the orb to speak',
+            'hi': 'भाषा: हिंदी | बोलने के लिए क्लिक करें',
+            'mr': 'भाषा: मराठी | बोलण्यासाठी क्लिक करा'
+        };
+
+        // ===== ELEMENTS =====
+        const aiEntity = document.getElementById('aiEntity');
+        const statusText = document.getElementById('statusText');
+        const conversationArea = document.getElementById('conversationArea');
+        const agentToggle = document.getElementById('agentToggle');
+        const agentStatus = document.getElementById('agentStatus');
+        const agentStep = document.getElementById('agentStep');
+        const agentTask = document.getElementById('agentTask');
+        const agentLog = document.getElementById('agentLog');
+        const memoryItems = document.getElementById('memoryItems');
+        const langHint = document.getElementById('langHint');
+
+        // ===== LANGUAGE =====
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLanguage = btn.dataset.lang;
+                langHint.textContent = langHints[currentLanguage];
+            });
+        });
+
+        // ===== VOICE RECORDING =====
+        async function toggleRecording() {
+            if (isProcessing) return;
+
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    stream.getTracks().forEach(track => track.stop());
+                    await processAudio(audioBlob);
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                aiEntity.classList.add('recording');
+                statusText.textContent = 'Listening...';
+                statusText.classList.add('recording');
+            } catch (err) {
+                console.error('Mic error:', err);
+                addLog('Microphone error: ' + err.message, 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                aiEntity.classList.remove('recording');
+                aiEntity.classList.add('processing');
+                statusText.textContent = 'Processing...';
+                statusText.classList.remove('recording');
+                statusText.classList.add('processing');
+            }
+        }
+
+        async function processAudio(audioBlob) {
+            isProcessing = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'audio.webm');
+                formData.append('language', currentLanguage);
+                formData.append('stt_engine', 'whisper');
+                formData.append('stt_model', 'base');
+                formData.append('tts_engine', 'edge');
+                formData.append('conversation_history', JSON.stringify(conversationHistory));
+
+                // If agent is enabled, use agent endpoint
+                if (agentEnabled) {
+                    // First transcribe
+                    const transcribeRes = await fetch('/api/transcribe', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const transcribeData = await transcribeRes.json();
+
+                    if (transcribeData.success && transcribeData.text) {
+                        addMessage(transcribeData.text, 'user');
+
+                        if (agentStatus.textContent === 'Running') {
+                            await interactWithAgent(transcribeData.text);
+                        } else {
+                            await runAgentWithTask(transcribeData.text);
+                        }
+                    }
+                } else {
+                    // Regular voice chat
+                    const response = await fetch('/api/voice-chat', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        if (data.transcription) {
+                            addMessage(data.transcription, 'user');
+                        }
+                        if (data.llm_response) {
+                            addMessage(data.llm_response, 'assistant');
+                            conversationHistory.push(
+                                { role: 'user', content: data.transcription },
+                                { role: 'assistant', content: data.llm_response }
+                            );
+                        }
+                        if (data.audio_url) {
+                            playAudio(data.audio_url);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('Process error:', err);
+                addLog('Error: ' + err.message, 'error');
+            } finally {
+                isProcessing = false;
+                aiEntity.classList.remove('processing');
+                statusText.textContent = 'Tap to speak';
+                statusText.classList.remove('processing');
+            }
+        }
+
+        function playAudio(audioUrl) {
+            const audio = new Audio(audioUrl);
+            audio.play().catch(e => console.error('Audio play error:', e));
+        }
+
+        // ===== AGENT FUNCTIONS =====
+        function toggleAgent() {
+            agentEnabled = !agentEnabled;
+            agentToggle.classList.toggle('active', agentEnabled);
+
+            if (agentEnabled) {
+                agentStatus.textContent = 'Ready';
+                agentStatus.classList.add('active');
+                addLog('Agent activated. Voice input will trigger web tasks.', 'info');
+                loadMemory();
+            } else {
+                agentStatus.textContent = 'Inactive';
+                agentStatus.classList.remove('active');
+                addLog('Agent deactivated.', 'info');
+                if (statusPollInterval) {
+                    clearInterval(statusPollInterval);
+                }
+            }
+        }
+
+        async function interactWithAgent(message) {
+            if (!agentTaskId) return;
+            addLog(`Sending input: ${message}`, 'action');
+            try {
+                const response = await fetch(`/api/crewai/interact/${agentTaskId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    addLog('Input received by agent', 'info');
+                    // speakText("Input received.");
+                } else {
+                    addLog('Interact error: ' + data.error, 'error');
+                }
+            } catch (e) {
+                addLog('Network error: ' + e.message, 'error');
+            }
+        }
+
+        async function runAgentWithTask(task) {
+            if (!agentEnabled) return;
+
+            // Append language instruction
+            const langName = langLabels[currentLanguage] || 'English';
+            const taskPayload = `${task} (Please provide the final answer/result in ${langName} language)`;
+
+            addLog(`Starting task: ${task.substring(0, 50)}...`, 'action');
+            agentTask.textContent = task.substring(0, 40) + '...';
+            agentStatus.textContent = 'Running';
+
+            try {
+                const response = await fetch('/api/crewai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        task: taskPayload,
+                        interactive: true,
+                        use_rl_engine: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    agentTaskId = data.task_id;
+                    startStatusPolling();
+                } else {
+                    addLog('Error: ' + data.error, 'error');
+                    agentStatus.textContent = 'Error';
+                    agentStatus.classList.add('error');
+                }
+            } catch (err) {
+                addLog('Network error: ' + err.message, 'error');
+            }
+        }
+
+        function startStatusPolling() {
+            if (statusPollInterval) clearInterval(statusPollInterval);
+
+            statusPollInterval = setInterval(async () => {
+                if (!agentTaskId) return;
+
+                try {
+                    const response = await fetch(`/api/crewai/status/${agentTaskId}`);
+                    const data = await response.json();
+
+                    if (data.status === 'running') {
+                        agentStep.textContent = data.step || '-';
+                        if (data.latest) {
+                            addLog(data.latest.substring(0, 60), 'info');
+                        }
+                    } else if (data.status === 'complete') {
+                        clearInterval(statusPollInterval);
+                        agentStatus.textContent = 'Complete';
+                        addLog('Task completed!', 'action');
+
+                        // Speak the result
+                        if (data.data && data.data.final_observation) {
+                            const result = `Task completed. Final page: ${data.data.final_observation.title || 'Unknown'}`;
+                            addMessage(result, 'assistant');
+                            speakText(result);
+                        }
+
+                        // Update memory
+                        if (data.data && data.data.memory) {
+                            updateMemoryDisplay(data.data.memory);
+                        }
+                    } else if (data.status === 'failed') {
+                        clearInterval(statusPollInterval);
+                        agentStatus.textContent = 'Failed';
+                        agentStatus.classList.add('error');
+                        addLog('Task failed: ' + (data.error || 'Unknown'), 'error');
+                    }
+                } catch (err) {
+                    console.error('Polling error:', err);
+                }
+            }, 2000);
+        }
+
+        async function stopAgent() {
+            if (agentTaskId) {
+                try {
+                    await fetch(`/api/crewai/stop/${agentTaskId}`, { method: 'POST' });
+                    addLog('Stop signal sent', 'info');
+                } catch (err) {
+                    console.error('Stop error:', err);
+                }
+            }
+            if (statusPollInterval) {
+                clearInterval(statusPollInterval);
+            }
+            agentStatus.textContent = 'Stopped';
+        }
+
+        // ===== MEMORY =====
+        async function loadMemory() {
+            // Try to load from backend
+            try {
+                const response = await fetch('/api/crewai/sessions');
+                const data = await response.json();
+
+                if (data.sessions && data.sessions.length > 0) {
+                    updateMemoryDisplay({ sessions: data.sessions });
+                }
+            } catch (err) {
+                console.error('Memory load error:', err);
+            }
+        }
+
+        function updateMemoryDisplay(memory) {
+            memoryItems.innerHTML = '';
+
+            if (memory.task_history && memory.task_history.length > 0) {
+                memory.task_history.slice(-5).forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = 'memory-item';
+                    div.textContent = `${task.task?.substring(0, 30) || 'Task'}... [${task.status || 'unknown'}]`;
+                    memoryItems.appendChild(div);
+                });
+            } else if (memory.sessions) {
+                memory.sessions.slice(-3).forEach(session => {
+                    const div = document.createElement('div');
+                    div.className = 'memory-item';
+                    div.textContent = `Session: ${session.task_count} tasks`;
+                    memoryItems.appendChild(div);
+                });
+            } else {
+                memoryItems.innerHTML = '<div class="memory-item">No memory loaded</div>';
+            }
+        }
+
+        // ===== TTS =====
+        async function speakText(text) {
+            try {
+                const formData = new FormData();
+                formData.append('text', text);
+                formData.append('language', currentLanguage);
+                formData.append('tts_engine', 'edge');
+
+                const response = await fetch('/api/speak', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    playAudio(audioUrl);
+                }
+            } catch (err) {
+                console.error('TTS error:', err);
+            }
+        }
+
+        // ===== UI HELPERS =====
+        function addMessage(text, role) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = `<div class="message-content">${text}</div>`;
+            conversationArea.appendChild(div);
+            conversationArea.scrollTop = conversationArea.scrollHeight;
+        }
+
+        function addLog(text, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `log-entry ${type}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+            agentLog.appendChild(div);
+            agentLog.scrollTop = agentLog.scrollHeight;
+
+            // Keep log limited
+            while (agentLog.children.length > 50) {
+                agentLog.removeChild(agentLog.firstChild);
+            }
+        }
+
+        function resetConversation() {
+            conversationHistory = [];
+            conversationArea.innerHTML = `
+                <div class="message assistant">
+                    <div class="message-content">
+                        Conversation reset. How can I help you?
+                    </div>
+                </div>
+            `;
+        }
+
+        function sendTextInput() {
+            const text = prompt('Enter your message:');
+            if (text && text.trim()) {
+                addMessage(text, 'user');
+
+                if (agentEnabled) {
+                    if (agentStatus.textContent === 'Running') {
+                        interactWithAgent(text);
+                    } else {
+                        runAgentWithTask(text);
+                    }
+                } else {
+                    // Send to chat API
+                    fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: text,
+                            language: currentLanguage,
+                            conversation_history: conversationHistory
+                        })
+                    })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                addMessage(data.response, 'assistant');
+                                speakText(data.response);
+                                conversationHistory.push(
+                                    { role: 'user', content: text },
+                                    { role: 'assistant', content: data.response }
+                                );
+                            }
+                        })
+                        .catch(err => console.error('Chat error:', err));
+                }
+            }
+        }
+
+        // ===== INIT =====
+        console.log('JARVIS Main Interface loaded');
+    </script>
+</body>
+
+</html>

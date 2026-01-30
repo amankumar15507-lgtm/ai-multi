@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS - Navigation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .link-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            text-decoration: none;
+            color: #333;
+            transition: all 0.3s;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .link-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .link-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .link-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .link-desc {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #00ff99;
+            color: #000;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 JARVIS AI System</h1>
+            <p>Multi-Lingual Voice AI with Agentic Workflow</p>
+        </div>
+
+        <div class="links-grid">
+            <a href="/ai-talk" class="link-card">
+                <span class="link-icon">🎤</span>
+                <div class="link-title">AI Talk</div>
+                <div class="link-desc">
+                    Voice-first AI conversation with multi-language support
+                </div>
+                <span class="badge">Voice Interface</span>
+            </a>
+
+            <a href="/crewai" class="link-card">
+                <span class="link-icon">🤖</span>
+                <div class="link-title">CrewAI Firm</div>
+                <div class="link-desc">
+                    Role-based agentic system with browser control & real tools
+                </div>
+                <span class="badge">NEW!</span>
+            </a>
+
+            <a href="/jarvis-ui" class="link-card">
+                <span class="link-icon">🌟</span>
+                <div class="link-title">Jarvis UI</div>
+                <div class="link-desc">
+                    Modern voice interface with animations
+                </div>
+                <span class="badge">Premium UI</span>
+            </a>
+
+            <a href="/health" class="link-card">
+                <span class="link-icon">🏥</span>
+                <div class="link-title">Health Check</div>
+                <div class="link-desc">
+                    System status and API configuration
+                </div>
+                <span class="badge">Status</span>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Server running on <strong>http://localhost:5000</strong></p>
+            <p style="margin-top: 10px; font-size: 0.9rem;">Powered by Groq API • FREE & Fast</p>
+        </div>
+    </div>
+</body>
+
+</html>

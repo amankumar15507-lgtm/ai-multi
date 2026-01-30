@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text to Speech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #11998e;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .lang-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .lang-btn {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid transparent;
+            color: #333;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-color: #11998e;
+        }
+
+        .input-area {
+            margin-bottom: 30px;
+        }
+
+        .input-label {
+            font-weight: bold;
+            color: #11998e;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .text-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 18px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #11998e;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .speak-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speak-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .speak-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .speed-control label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .speed-control input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.processing {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .audio-player {
+            display: none;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .audio-player.show {
+            display: block;
+        }
+
+        .audio-player audio {
+            width: 100%;
+            max-width: 500px;
+            margin-top: 15px;
+        }
+
+        .examples {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 30px;
+        }
+
+        .examples h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+
+        .examples ul {
+            margin-left: 20px;
+            color: #2e7d32;
+        }
+
+        .examples li {
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .examples li:hover {
+            color: #1b5e20;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔊 Text to Speech</h1>
+        <p class="subtitle">Convert text to natural speech using Google TTS</p>
+
+        <div class="lang-selector">
+            <button class="lang-btn active" onclick="setLanguage('hi')">🇮🇳 हिंदी (Hindi)</button>
+            <button class="lang-btn" onclick="setLanguage('en')">🇬🇧 English</button>
+            <button class="lang-btn" onclick="setLanguage('mr')">🇮🇳 मराठी (Marathi)</button>
+        </div>
+
+        <div class="input-area">
+            <div class="input-label">📝 Enter Text:</div>
+            <textarea class="text-input" id="textInput"
+                placeholder="Type or paste your text here...">नमस्ते! यह एक टेक्स्ट टू स्पीच परीक्षण है।</textarea>
+        </div>
+
+        <div class="controls">
+            <button class="speak-btn" onclick="speakText()" id="speakBtn">
+                <span>🔊</span>
+                <span>Speak</span>
+            </button>
+            <div class="speed-control">
+                <label>
+                    <input type="checkbox" id="slowSpeed">
+                    Slow Speed
+                </label>
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="audio-player" id="audioPlayer">
+            <div class="input-label">🎵 Audio Output:</div>
+            <audio id="audioElement" controls></audio>
+        </div>
+
+        <div class="examples">
+            <h3>💡 Example Texts (Click to use):</h3>
+            <ul>
+                <li onclick="useExample('नमस्ते! मैं आपकी मदद के लिए यहां हूं।')">Hindi: नमस्ते! मैं आपकी मदद के लिए
+                    यहां हूं।</li>
+                <li onclick="useExample('Hello! Welcome to text to speech conversion.')">English: Hello! Welcome to text
+                    to speech conversion.</li>
+                <li onclick="useExample('नमस्कार! मी तुमच्या मदतीसाठी येथे आहे.')">Marathi: नमस्कार! मी तुमच्या मदतीसाठी
+                    येथे आहे.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let currentLanguage = 'hi';
+        let currentAudioUrl = null;
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        function useExample(text) {
+            document.getElementById('textInput').value = text;
+        }
+
+        async function speakText() {
+            const text = document.getElementById('textInput').value.trim();
+            const slowSpeed = document.getElementById('slowSpeed').checked;
+            const statusEl = document.getElementById('status');
+            const audioPlayerEl = document.getElementById('audioPlayer');
+            const audioEl = document.getElementById('audioElement');
+            const speakBtn = document.getElementById('speakBtn');
+
+            if (!text) {
+                showStatus('Please enter some text!', 'error');
+                return;
+            }
+
+            // Show processing
+            speakBtn.disabled = true;
+            audioPlayerEl.classList.remove('show');
+            showStatus('Converting text to speech...', 'processing');
+
+            // Clean up previous audio URL
+            if (currentAudioUrl) {
+                URL.revokeObjectURL(currentAudioUrl);
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('text', text);
+                formData.append('language', currentLanguage);
+                formData.append('slow', slowSpeed);
+
+                const response = await fetch('/api/speak', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    currentAudioUrl = URL.createObjectURL(audioBlob);
+
+                    audioEl.src = currentAudioUrl;
+                    audioPlayerEl.classList.add('show');
+                    showStatus('✓ Speech generated successfully!', 'success');
+
+                    // Auto play
+                    audioEl.play();
+                } else {
+                    const error = await response.json();
+                    showStatus('Error: ' + (error.error || 'Failed to generate speech'), 'error');
+                }
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            } finally {
+                speakBtn.disabled = false;
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status show ' + type;
+
+            if (type === 'success' || type === 'error') {
+                setTimeout(() => {
+                    statusEl.classList.remove('show');
+                }, 5000);
+            }
+        }
+
+        // Handle Enter key in textarea
+        document.getElementById('textInput').addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                speakText();
+            }
+        });
+    </script>
+</body>
+
+</html>
